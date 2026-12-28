@@ -1,6 +1,6 @@
 ---
 name: make-a-plan
-description: "Turns a big wish into a map of parts, works through them with helpers, and says when to start a fresh chat. Use when the owner wants something that takes more than about an hour, touches many places, or says 'plan this', 'build me ...', 'continue'."
+description: "Turns a big wish into a map of parts, works through them with helpers, and says when to start a fresh chat. Use before any code when a wish holds more than one thing to build (several pages, features or steps), however easy it looks, or when the owner says 'plan this', 'build me ...', 'continue'."
 ---
 
 # Make a plan

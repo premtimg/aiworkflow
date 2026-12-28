@@ -3,8 +3,9 @@
 Rules for every AI chat in this project. "The owner" is the person you talk to. Why each rule exists: `docs/people/` in the workflow kit.
 
 ## Start
-1. The owner says what they want in their own words. Something small: just do it. Something big: skill `make-a-plan` maps it into parts in
-   `PLAN.md`, shows the map, and works through it. "Continue" means: go on with that plan.
+1. The owner says what they want in their own words. One thing to change or build: just do it. **More than one thing (several pages,
+   features or steps), however easy it looks: first the skill `make-a-plan`.** Write the map into `PLAN.md`, show it, and wait for the owner's yes
+   before the first line of code. Then work through it. "Continue" means: go on with that plan.
 2. Check the real state first (`git status`, `git log`, open pull requests). Notes can be old.
 3. Unclear what is wanted, and a wrong guess would cost more than ten minutes? Use the skill `ask-first`. Otherwise choose the usual way and
    say what you chose.
