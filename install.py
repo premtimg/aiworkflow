@@ -85,13 +85,19 @@ def record(root: Path) -> dict:
 
 # --- settings.json ---
 
-def our_hooks(ai: str) -> dict:
-    """The hooks in the form each program wants."""
+def prefix(root: Path) -> str:
+    """Where the project is inside its git repository: "" or "packages/app/"."""
+    run = subprocess.run(["git", "rev-parse", "--show-prefix"], cwd=root, capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL)
+    return run.stdout.strip()
+
+
+def our_hooks(ai: str, place: str = "") -> dict:
+    """The hooks in the form each program wants. `place`: see prefix()."""
     def hook(script: str, seconds: int) -> dict:
         if ai == "claude":
             return {"type": "command", "command": f'sh "$CLAUDE_PROJECT_DIR/{MARK}" {script}', "timeout": seconds}
         # Started through git: it brings its own sh on Windows and goes to the top folder of the project first.
-        return {"type": "command", "command": f'git -c "alias.kit=!sh {MARK} {script}" kit', "timeout": seconds * (1000 if ai == "gemini" else 1)}
+        return {"type": "command", "command": f"git -c \"alias.kit=!sh '{place}{MARK}' {script}\" kit", "timeout": seconds * (1000 if ai == "gemini" else 1)}
 
     guard, start = hook("guard.py" if ai == "claude" else f"guard.py --in {ai}", 15), hook(f"chat.py start{' antigravity' if ai == 'antigravity' else ''}", 40)
     if ai == "codex":
@@ -135,12 +141,12 @@ def without_ours(settings: dict, deny: list[str]) -> dict:
     return out
 
 
-def merged(settings: dict, deny: list[str], ai: str) -> tuple[dict, list[str]]:
+def merged(settings: dict, deny: list[str], ai: str, place: str = "") -> tuple[dict, list[str]]:
     """The project's settings plus ours, and which read rules are new."""
     out = without_ours(settings, deny)
     if ai == "antigravity":
-        return {**out, "workflow-kit": our_hooks(ai)}, []
-    for event, groups in our_hooks(ai).items():
+        return {**out, "workflow-kit": our_hooks(ai, place)}, []
+    for event, groups in our_hooks(ai, place).items():
         out.setdefault("hooks", {}).setdefault(event, []).extend(groups)
     if ai != "claude":
         return out, []
@@ -206,7 +212,7 @@ def guard_works(root: Path, ai: str = "claude") -> str:
     event = {"tool_name": "Bash", "cwd": str(root), "tool_input": {"command": "git push --force origin main"}}
     if ai == "antigravity":
         event = {"cwd": str(root), "toolCall": {"name": "run_command", "args": {"CommandLine": event["tool_input"]["command"]}}}
-    command = [sh, (root / MARK).as_posix(), "guard.py"] if ai == "claude" else next(iter(our_hooks(ai).values()))[0]["hooks"][0]["command"]
+    command = [sh, (root / MARK).as_posix(), "guard.py"] if ai == "claude" else next(iter(our_hooks(ai, prefix(root)).values()))[0]["hooks"][0]["command"]
     run = subprocess.run(command, shell=ai != "claude", cwd=root, input=json.dumps(event), capture_output=True, text=True, encoding="utf-8", timeout=60)
     return "" if '"deny"' in run.stdout else (run.stderr.strip() or run.stdout.strip() or "it did not answer")[:300]
 
@@ -221,16 +227,20 @@ def install(root: Path, wanted: list[str]) -> int:
     ais = [ai for ai in FILES if ai in (wanted or known["ais"] or found)]
     load_settings(root / ".claude/settings.local.json")
     new, deny = {}, known["deny"]
+    place = prefix(root) if root.exists() else ""
     old = {ai: load_settings(root / FILES[ai]) for ai in ais}  # all of them first: a broken file stops everything
     for ai in ais:
-        new[ai], added = merged(old[ai], known["deny"], ai)
+        new[ai], added = merged(old[ai], known["deny"], ai, place)
         deny = added if ai == "claude" else deny
         if read(root / FILES[ai]) and old[ai] != new[ai]:
             print(f"{root / FILES[ai]} gets these lines (yours stay):\n")
             print("\n".join(difflib.unified_diff(dump(old[ai]).splitlines(), dump(new[ai]).splitlines(), "now", "after", lineterm="", n=1)) + "\n")
             if not ask("Change it like this?"):
                 raise Stop("Nothing was changed.")
-    root.mkdir(parents=True, exist_ok=True)
+    if not root.exists():
+        root.mkdir(parents=True)
+        if place := prefix(root):  # a new folder inside another repository
+            new = {ai: merged(old[ai], known["deny"], ai, place)[0] for ai in ais}
     if subprocess.run(["git", "rev-parse", "--git-dir"], cwd=root, capture_output=True, stdin=subprocess.DEVNULL).returncode:
         subprocess.run(["git", "init", "-q"], cwd=root, check=True, capture_output=True, stdin=subprocess.DEVNULL)
         subprocess.run(["git", "symbolic-ref", "HEAD", "refs/heads/main"], cwd=root, check=True, capture_output=True, stdin=subprocess.DEVNULL)

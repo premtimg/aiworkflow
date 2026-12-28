@@ -54,6 +54,16 @@ def test_all_four_programs(app, capsys):
     assert git(app, "status", "--porcelain") == "" and not (app / ".codex").exists()
 
 
+@pytest.mark.parametrize("there", [True, False])
+def test_project_inside_a_bigger_repo(app, there, capsys):
+    folder = app / "packages" / "the shop"
+    if there:
+        folder.mkdir(parents=True)
+    assert run(folder, "--ai", ALL) == 0 and capsys.readouterr().out.count("PROTECTION IS ON") == 3
+    assert not (folder / ".git").exists()
+    assert run("uninstall", folder, "--yes") == 0 and git(app, "status", "--porcelain") == ""
+
+
 def test_only_codex(tmp_path):
     folder = tmp_path / "x"
     assert run(folder, "--ai", "codex") == 0

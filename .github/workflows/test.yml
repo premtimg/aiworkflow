@@ -26,8 +26,9 @@ jobs:
       - name: Install into a new project, fetch real skills, take everything out
         shell: bash
         run: |
-          python install.py sample --ai claude,codex,gemini,antigravity
-          python install.py skills sample grill-me karpathy-guidelines gsap-core --yes
+          kit="$PWD" && mkdir ../work && cd ../work
+          python "$kit/install.py" sample --ai claude,codex,gemini,antigravity
+          python "$kit/install.py" skills sample grill-me karpathy-guidelines gsap-core --yes
           test -f sample/.claude/skills/grill-me/LICENSE
-          python install.py uninstall sample --yes
+          python "$kit/install.py" uninstall sample --yes
           test "$(ls -A sample)" = ".git"
