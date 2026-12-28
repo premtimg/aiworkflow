@@ -506,11 +506,12 @@ def main(args: list[str]) -> int:
         if args[0] in {"skills", "uninstall"}:
             if len(args) < 2:
                 raise Stop(f"which project? python install.py {args[0]} ../my-app")
-            root = Path(args[1]).expanduser().resolve()
+            # not resolve(): on Windows, Python 3.9 leaves the path of a new folder as it is
+            root = Path(os.path.abspath(os.path.expanduser(args[1])))
             return skills(root, args[2:]) if args[0] == "skills" else uninstall(root)
         if len(args) > 1:
             raise Stop("one project at a time. A path with spaces needs quotes")
-        return install(Path(args[0]).expanduser().resolve(), ais)
+        return install(Path(os.path.abspath(os.path.expanduser(args[0]))), ais)
     except Stop as why:
         print(f"\nSTOPPED: {why}", file=sys.stderr)
         return 1
