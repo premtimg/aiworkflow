@@ -152,6 +152,14 @@ def test_draft_and_wrong_words(pull):
     assert merge.main([]) == 2 and merge.main(["12", "--force"]) == 2
 
 
+def test_first_test_command_only_once(tmp_path, capsys):
+    import check
+    file = tmp_path / "kit.json"
+    file.write_text('{"checks": [], "protect_main": true}')
+    assert check.first(file, "npm test") == 0 and json.loads(file.read_text()) == {"checks": ["npm test"], "protect_main": True}
+    assert check.first(file, "true") == 1 and json.loads(file.read_text())["checks"] == ["npm test"]
+
+
 def test_check_remembers_the_commit(project):
     def check():
         run = subprocess.run([sys.executable, str(REPO / "template/.claude/kit/check.py")], cwd=project, capture_output=True, text=True, stdin=subprocess.DEVNULL)

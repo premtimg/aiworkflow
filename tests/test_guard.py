@@ -202,6 +202,7 @@ cat .claude/kit.json
 git add .claude/kit .claude/settings.json
 git diff .claude/kit.json
 python .claude/kit/check.py
+python .claude/kit/check.py --first "npm test"
 python3 .claude/kit/merge.py 12
 python -m pytest -q
 curl https://example.com

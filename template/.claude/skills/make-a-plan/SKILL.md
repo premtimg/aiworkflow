@@ -21,6 +21,7 @@ do not ask again for things you can decide yourself.
 **4. Work part by part.** For each one:
 - Do it yourself when it is small. Give it to `builder` when it touches more than 3 files. Parts that share no files may run side by side, at most 3.
 - Check it against its finish line: a test, real output or a picture. Risky code goes to `reviewer`.
+- The first test in a new project: `python .claude/kit/check.py --first "<test command>"`.
 - Tick it off in `PLAN.md` (`- [x]`) and tell the owner in two sentences what works now and how to see it.
 - What you learned may change the plan. Change it, and say what and why.
 

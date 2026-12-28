@@ -1,6 +1,7 @@
 """Runs the test commands from .claude/kit.json on the committed state and remembers the result for exactly this commit.
 
     python .claude/kit/check.py
+    python .claude/kit/check.py --first "npm test"    fills in the test command, only while none is set
 
 merge.py reads the result when GitHub has no test run. It runs what is checked out here, so look at a stranger's code first.
 """
@@ -24,8 +25,21 @@ def result_file(commit: str) -> Path:
     return Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")) / "workflow-kit" / f"{commit}.json"
 
 
+def first(file: Path, command: str) -> int:
+    """The AI may set the first test command, but not change one: that would be a way to an easier test."""
+    settings = json.loads(file.read_text(encoding="utf-8"))
+    if settings.get("checks"):
+        print("There is a test command already. Only the owner changes it, in .claude/kit.json")
+        return 1
+    file.write_text(json.dumps({**settings, "checks": [command]}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"Test command set: {command}")
+    return 0
+
+
 def main() -> int:
     top = git("rev-parse", "--show-toplevel")
+    if sys.argv[1:2] == ["--first"] and len(sys.argv) == 3:
+        return first(Path(top) / ".claude" / "kit.json", sys.argv[2])
     checks = config(Path(top)).get("checks") or []
     if not checks:
         print('RESULT FAIL: no commands under "checks" in .claude/kit.json')

@@ -76,7 +76,7 @@ def facts() -> list[str]:
         if tests := json.loads(run("gh", "run", "list", "--limit", "1", "--status", "completed", "--json", "conclusion,headBranch,workflowName") or "[]"):
             out.append(f"Last GitHub run: {tests[0]['workflowName']} on {tests[0]['headBranch']}: {tests[0]['conclusion']}.")
     if not config().get("checks"):
-        out.append('No test command is set in .claude/kit.json ("checks"). Tell the owner once, and propose one.')
+        out.append('No test command is set in .claude/kit.json ("checks"). As soon as there is a test: python .claude/kit/check.py --first "<command>".')
     return out
 
 
