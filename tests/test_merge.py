@@ -172,5 +172,5 @@ def test_check_remembers_the_commit(project):
     git(project, "add", "-A")
     git(project, "commit", "-qm", "kit")
     assert check()[0] == 0
-    file = project / ".git/workflow-kit" / f"{git(project, 'rev-parse', 'HEAD')}.json"
+    file = project / ".git/roadcrew" / f"{git(project, 'rev-parse', 'HEAD')}.json"
     assert json.loads(file.read_text())["passed"]

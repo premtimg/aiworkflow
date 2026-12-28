@@ -1,6 +1,6 @@
 # How we work here
 
-Rules for every AI chat in this project. "The owner" is the person you talk to. Why each rule exists: `docs/people/` in the workflow kit.
+Rules for every AI chat in this project. "The owner" is the person you talk to. Why each rule exists: `docs/people/` in Roadcrew.
 
 ## Start
 1. The owner says what they want in their own words. One thing to change or build: just do it. **More than one thing (several pages,

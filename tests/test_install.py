@@ -46,7 +46,7 @@ def test_all_four_programs(app, capsys):
     out = capsys.readouterr().out
     assert out.count("PROTECTION IS ON") == 3 and "OFF UNTIL YOU SAY YES" in out
     assert json.loads((app / ".gemini/settings.json").read_text())["theme"] == "x"
-    assert "workflow-kit" in json.loads((app / ".agents/hooks.json").read_text())
+    assert "roadcrew" in json.loads((app / ".agents/hooks.json").read_text())
     assert "RULES.md" in (app / "GEMINI.md").read_text()
     assert run(app) == 0  # an update keeps the others connected
     assert json.loads((app / install.RECORD).read_text())["ais"] == ALL.split(",")

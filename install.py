@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AI workflow kit.
+"""Roadcrew.
 
     python install.py ../my-app                     put the kit into a project, or update it (new or existing)
     python install.py skills ../my-app              choose optional skills from a list
@@ -29,7 +29,7 @@ TEMPLATE = HERE / "template"
 RECORD = ".claude/kit/installed.json"
 MARK = ".claude/kit/run.sh"  # every hook of ours has this in its command
 OWNED = ".claude/kit/"  # ours: replaced by an update. Everything else belongs to the project after the first install
-START, END = "<!-- workflow-kit:start -->", "<!-- workflow-kit:end -->"
+START, END = "<!-- roadcrew:start -->", "<!-- roadcrew:end -->"
 BLOCKS = {
     "CLAUDE.md": "@.claude/kit/RULES.md",
     "AGENTS.md": "Read `.claude/kit/RULES.md` before anything else: the same rules count for every AI here. Skills are in `.claude/skills/`.\n"
@@ -118,7 +118,7 @@ def our_hooks(ai: str, place: str = "") -> dict:
 
 def without_ours(settings: dict, deny: list[str]) -> dict:
     out = json.loads(json.dumps(settings))
-    out.pop("workflow-kit", None)  # Antigravity: one named entry
+    out.pop("roadcrew", None)  # Antigravity: one named entry
     for event, groups in list((out.get("hooks") or {}).items()):
         kept = []
         for group in groups:
@@ -145,7 +145,7 @@ def merged(settings: dict, deny: list[str], ai: str, place: str = "") -> tuple[d
     """The project's settings plus ours, and which read rules are new."""
     out = without_ours(settings, deny)
     if ai == "antigravity":
-        return {**out, "workflow-kit": our_hooks(ai, place)}, []
+        return {**out, "roadcrew": our_hooks(ai, place)}, []
     for event, groups in our_hooks(ai, place).items():
         out.setdefault("hooks", {}).setdefault(event, []).extend(groups)
     if ai != "claude":
@@ -330,7 +330,7 @@ def uninstall(root: Path) -> int:
         raise Stop(f"the kit is not installed in {root}")
     known = record(root)
     settings = {ai: load_settings(root / FILES[ai]) for ai in known["settings"]}
-    if not ask(f"Take the workflow kit out of {root.resolve()}? Files you changed stay."):
+    if not ask(f"Take Roadcrew out of {root.resolve()}? Files you changed stay."):
         raise Stop("Nothing was changed.")
     for ai, state in known["settings"].items():
         file = root / FILES[ai]
@@ -398,7 +398,7 @@ def choose(all_skills: list[dict], sources: dict) -> list[dict]:
 def fetch(source: dict, items: list[dict], root: Path, known: dict) -> list[str]:
     """Copies skills from the author's repo at the fixed version, with licence and origin. Returns the problems."""
     problems = []
-    folder = Path(tempfile.mkdtemp(prefix="workflow-kit-"))
+    folder = Path(tempfile.mkdtemp(prefix="roadcrew-"))
 
     def git(*args: str) -> None:
         run = subprocess.run(["git", "-c", "core.autocrlf=false", "-c", "core.symlinks=false", "-c", "core.longpaths=true", *args], cwd=folder,

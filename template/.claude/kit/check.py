@@ -22,7 +22,7 @@ def git(*args: str) -> str:
 
 
 def result_file(commit: str) -> Path:
-    return Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")) / "workflow-kit" / f"{commit}.json"
+    return Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")) / "roadcrew" / f"{commit}.json"
 
 
 def first(file: Path, command: str) -> int:

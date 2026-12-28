@@ -1,7 +1,7 @@
-# AI workflow kit
+# Roadcrew
 
-**Tell your AI what you want. It makes a plan, works through it part by part, checks its own work, remembers what it learned, and tells you when
-to start a fresh chat.**
+**Tell your AI what you want. It maps the road, builds it part by part with a crew of helpers, checks its own work, remembers what it learned, and
+tells you when to start a fresh chat.**
 
 This is the workflow we build our own product with, every day, with several AIs. We took it out of that project and made it easy to use in
 yours. You don't need to know any special commands. You just talk to your AI.
@@ -31,8 +31,8 @@ Something small? Just ask, and it does it. No plan, no ceremony.
 You need [Git](https://git-scm.com) and Python 3.9 or newer.
 
 ```
-git clone https://github.com/premtimg/ai-workflow-kit
-python ai-workflow-kit/install.py my-app
+git clone https://github.com/premtimg/roadcrew
+python roadcrew/install.py my-app
 ```
 
 On Mac and Linux, write `python3`. `my-app` is your project's folder, new or existing.
@@ -40,7 +40,7 @@ On Mac and Linux, write `python3`. `my-app` is your project's folder, new or exi
 Then open your AI in that folder and tell it what you want to build. That's all.
 
 Your files stay yours: nothing of yours is overwritten, and if you already have AI settings, you see the change before it happens. Don't like it?
-`python ai-workflow-kit/install.py uninstall my-app` takes it out again.
+`python roadcrew/install.py uninstall my-app` takes it out again.
 
 ## What you get
 
@@ -72,8 +72,8 @@ A skill teaches your AI one thing: designing a page, making a launch video, writ
 installed until you choose it.
 
 ```
-python ai-workflow-kit/install.py skills my-app              # choose from a list
-python ai-workflow-kit/install.py skills my-app grill-me     # or by name
+python roadcrew/install.py skills my-app              # choose from a list
+python roadcrew/install.py skills my-app grill-me     # or by name
 ```
 
 [See them all](docs/SKILLS.md). They come straight from their authors. A skill is text your AI follows, so have a look at it before you use it, and
@@ -86,5 +86,5 @@ take the few you need.
 - The automatic "test before you say done" check and the fresh-chat reminder run in Claude Code. The other AIs get the same rules in writing.
 - Settings, and which AI supports what: [docs/SETTINGS.md](docs/SETTINGS.md).
 
-Something annoys you or doesn't work? Please [open an issue](https://github.com/premtimg/ai-workflow-kit/issues). [MIT licence](LICENSE), with
+Something annoys you or doesn't work? Please [open an issue](https://github.com/premtimg/roadcrew/issues). [MIT licence](LICENSE), with
 [thanks to others](THIRD_PARTY.md).
