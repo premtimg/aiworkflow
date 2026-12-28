@@ -1,0 +1,14 @@
+{
+  "checks": [],
+  "protect_main": true,
+  "prod_hosts": [],
+  "prod_sites": [],
+  "critical_paths": [],
+  "guard": {
+    "deny": [],
+    "ask": [],
+    "allow": []
+  },
+  "chat_hints": true,
+  "chat_full_tokens": 150000
+}
