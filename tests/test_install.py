@@ -84,6 +84,12 @@ def test_existing_project_keeps_everything_and_comes_back_exactly(app, capsys):
     assert git(app, "status", "--porcelain") == ""
 
 
+def test_plain_folder_name(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    assert run("new") == 0 and "PROTECTION IS ON" in capsys.readouterr().out
+    assert run("uninstall", "new", "--yes") == 0
+
+
 def test_twice_is_the_same_as_once(app):
     run(app, "--yes", "--ai", ALL)
     before = {p: p.read_bytes() for p in app.rglob("*") if p.is_file() and ".git" not in p.parts}

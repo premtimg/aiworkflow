@@ -33,6 +33,8 @@ gh api repos/a/b/pulls/12/merge -X PUT
 rm -rf /
 rm -rf ~
 rm -fr "$HOME"
+find ~ -name "*.log" -delete
+find / -type f -exec rm {} +
 """.strip().splitlines()
 
 ASK = """
@@ -50,10 +52,20 @@ rm -rf .git
 rm -r -f ..
 rm -rf $DIR/
 dropdb shop
+echo "DROP TABLE users" | psql mydb
+cat wipe.sql | mysql app
+psql -f missing.sql
+psql -c "DELETE FROM users WHERE true"
+terraform destroy --auto-approve # --help
+find . -name "*" -delete
+rm -rf "$HOME/projects"
+dd if=x.iso of=/dev/sda
+mkfs.ext4 /dev/sda1
+npm --prefix web publish
 rm -rf .claude
 rm -rf .claude/
 rm -rf /etc
-rm -rf ../../other-project
+rm -rf ~/other-project
 mv .claude old
 find . -delete
 cmd /c rmdir /s /q .
@@ -149,6 +161,11 @@ git checkout work
 rm -rf node_modules
 rm -rf dist/ build/
 rm file.txt
+echo "select 1" | psql mydb
+psql mydb | head
+python scripts/release_notes.py
+node scripts/publish-check.js
+git commit -m "fix: cat x | psql"
 rm -rf /tmp/build
 find . -name "*.pyc" -delete
 python tests/test_publish.py
@@ -228,7 +245,7 @@ def test_first_push_of_a_new_project_is_a_question(tmp_path):
 
 def test_changes_not_committed(project):
     (project / "a.txt").write_text("2")
-    for command in ("git reset --hard", "git checkout .", "git checkout -- .", "git restore ."):
+    for command in ("git reset --hard", "git checkout .", "git checkout -- .", "git restore .", "git checkout -- a.txt", "git restore a.txt"):
         assert verdict(command, str(project), settings={})[0] == "ask", command
     assert verdict("git switch -f main", str(project), settings={})[0] == "ask"
     assert verdict("git restore --staged .", str(project), settings={}) is None
@@ -246,6 +263,13 @@ def test_a_variable_set_in_the_same_line_is_known(project):
     assert verdict("D=.; rm -rf $D", str(project), settings={})[0] == "ask"
     assert verdict("B=main; git push origin $B", str(project), settings={})[0] == "deny"
     assert verdict("rm -rf $UNKNOWN/*", str(project), settings={})[0] == "ask"
+
+
+def test_sql_file_is_read(project):
+    (project / "ok.sql").write_text("select 1;")
+    (project / "bad.sql").write_text("drop table x;")
+    assert verdict("psql -f ok.sql", str(project), settings={}) is None and verdict("mysql app < ok.sql", str(project), settings={}) is None
+    assert verdict("psql -f bad.sql", str(project), settings={})[0] == "ask" and verdict("mysql app < bad.sql", str(project), settings={})[0] == "ask"
 
 
 def test_message_from_a_heredoc(project):

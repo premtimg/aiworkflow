@@ -496,11 +496,11 @@ def main(args: list[str]) -> int:
         if args[0] in {"skills", "uninstall"}:
             if len(args) < 2:
                 raise Stop(f"which project? python install.py {args[0]} ../my-app")
-            root = Path(args[1]).expanduser()
+            root = Path(args[1]).expanduser().resolve()
             return skills(root, args[2:]) if args[0] == "skills" else uninstall(root)
         if len(args) > 1:
             raise Stop("one project at a time. A path with spaces needs quotes")
-        return install(Path(args[0]).expanduser(), ais)
+        return install(Path(args[0]).expanduser().resolve(), ais)
     except Stop as why:
         print(f"\nSTOPPED: {why}", file=sys.stderr)
         return 1

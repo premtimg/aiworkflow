@@ -37,7 +37,7 @@ WIPES = re.compile(
     r"|\bartisan (migrate:(fresh|reset|refresh)|db:wipe)|\bsupabase db reset|\bsequelize(-cli)?\b.* db:drop|\btypeorm\b.* schema:drop"
     r"|\bdrizzle-kit drop|\bknex\b.* migrate:rollback.*--all|\balembic\b.* downgrade base|\bmix ecto\.(drop|reset)|\bredis-cli\b.*\bflush(all|db)\b"
     r"|^dropdb\b|^mysqladmin\b.* drop\b|\bheroku pg:reset|\bdiesel database reset|\bsqlx database (drop|reset)", re.I)
-SQL_WIPES = re.compile(r"\bdrop\s+(database|schema|table)\b|\btruncate\b|\bdelete\s+from\s+[\w.\"`]+\s*(;|$|\")|dropDatabase\(|\.drop\(\)"
+SQL_WIPES = re.compile(r"\bdrop\s+(database|schema|table)\b|\btruncate\b|\bdelete\s+from\s+[\w.\"`]+\s*(;|$|\")|\bwhere\s+(true|1\s*=\s*1)\b|dropDatabase\(|\.drop\(\)"
                        r"|deleteMany\(\s*(\{\s*\})?\s*\)", re.I | re.M)
 SQL_WRITES = re.compile(r"\b(insert|update|delete|drop|alter|create|truncate|grant|revoke|copy|vacuum|call|refresh|reindex|setval|nextval|into)\b|pg_(terminate|cancel|reload)|\\[!io]\b", re.I)
 VOLUMES = re.compile(r"^docker volume (rm|remove|prune)\b|^docker system prune\b.*--volumes|^docker[ -]compose\b.* down\b.*(\s-\w*v\b|--volumes\b)", re.I)
@@ -49,11 +49,11 @@ LIVE = re.compile(
     r"|^(sls|serverless) (deploy|remove)\b|^sam deploy\b|^eb (deploy|terminate)\b|^ansible-playbook\b|^cap \w+ deploy|^kamal (deploy|rollback|remove)\b"
     r"|^aws\b.*(\bs3 (rm|rb|sync|mv)\b|\s(delete|terminate|put|update|deploy)-)|^(gcloud|az)\b.*\b(deploy|delete|update)\b"
     r"|^heroku\b.*\b(apps:destroy|container:release|releases:rollback|config:set|ps:scale)\b"
-    r"|^(npm|pnpm|yarn|bun)( npm)? (publish|unpublish)\b|^cargo publish\b|^twine upload\b|^(uv|poetry|flit|hatch) publish\b|^gem push\b"
+    r"|^(npm|pnpm|yarn|bun)( npm| --?[\w-]+[ =]\S+)* (publish|unpublish)\b|^cargo publish\b|^twine upload\b|^(uv|poetry|flit|hatch) publish\b|^gem push\b"
     r"|^docker( image)? push\b|^docker( buildx)? build\b.*--push\b|^eas (submit|update)\b|^fastlane\b|^supabase (db push|functions deploy)\b|^prisma migrate deploy\b"
     r"|^gh (release (create|delete|edit)|repo (delete|edit|archive|rename)|workflow run|secret (set|delete))\b"
     r"|^(npm|pnpm|yarn|bun)( run)? [\w:.-]*(deploy|release|publish)(?=\s|:|$)|^(make|just|task) [\w:.-]*(deploy|release|publish)(?=\s|$)", re.I)
-LIVE_SCRIPT = re.compile(r"(^|/)(?!test_|check[_-]|\w*_test\.)[\w.-]*(deploy|release|publish)[\w.-]*\.(sh|py|js|mjs|ts|ps1|rb)$", re.I)
+LIVE_SCRIPT = re.compile(r"(^|/)(?!test_|check[_-]|[\w.-]*(test|check|notes))[\w.-]*(deploy|release|publish)[\w.-]*\.(sh|py|js|mjs|ts|ps1|rb)$", re.I)
 OWN = re.compile(r"(^|[/\\\s'\"=>])(\.claude[/\\](kit([/\\.]|$)|settings(\.local)?\.json)|\.codex[/\\](hooks\.json|config\.toml)|\.gemini[/\\]settings\.json"
                  r"|\.agents[/\\]hooks\.json)", re.I)
 
@@ -128,6 +128,9 @@ def judge_git(cmd: Command, settings: dict) -> tuple[str, str] | None:
         return ASK, "deletes files git does not know, they cannot be brought back"
     if sub in {"checkout", "restore"} and "--staged" not in args and {".", "./", "*", ":/"} & set(args) and git(folder, "status", "--porcelain"):
         return ASK, "throws away changes that are not committed"
+    paths = args[args.index("--") + 1:] if "--" in args else args if sub == "restore" else []
+    if sub in {"checkout", "restore"} and "--staged" not in args and paths and git(folder, "status", "--porcelain", "-uno", "--", *[p for p in paths if not p.startswith("-")]):
+        return ASK, "throws away changes that are not committed"
     if sub == "stash" and args[:1] in (["drop"], ["clear"]):
         return ASK, "deletes stashed work"
     if sub == "branch" and {"-D", "--delete", "-d"} & set(args) and main_branches(folder) & set(args):
@@ -140,7 +143,8 @@ def judge_git(cmd: Command, settings: dict) -> tuple[str, str] | None:
 def judge_delete(cmd: Command) -> tuple[str, str] | None:
     if cmd.program == "find":
         first = next((i for i, a in enumerate(cmd.args) if a.startswith(("-", "(", "!"))), len(cmd.args))
-        if {"-name", "-iname", "-path", "-mtime", "-mmin", "-regex", "-size", "-empty", "-newer"} & set(cmd.args):
+        narrow = {"-name", "-iname", "-path", "-mtime", "-mmin", "-regex", "-size", "-empty", "-newer"} & set(cmd.args) and "*" not in cmd.args
+        if narrow and not any(re.match(r"[/~$]|[a-zA-Z]:|\.\.", a) for a in cmd.args[:first]):
             return None
         cmd = Command(["rm", "-r", *(cmd.args[:first] or ["."])], cmd.folder)
     if not any(re.fullmatch(r"-[a-zA-Z]*r[a-zA-Z]*|--recursive|/s", a, re.I) and a.lower() != "-force" for a in cmd.args):
@@ -151,7 +155,7 @@ def judge_delete(cmd: Command) -> tuple[str, str] | None:
             return DENY, f"deletes everything in {name}"
         if re.match(r"\$\{?\w+\}?/\*?$", name):
             return ASK, f"deletes the folder in {name}. If that is empty, it deletes much more"
-        if name.startswith("$"):
+        if name.startswith("$") and not re.match(r"\$(HOME\b|\{HOME\})", name):
             continue
         try:
             target = (here / local(name.rstrip("*") or ".")).resolve()
@@ -213,6 +217,19 @@ def judge_server(cmd: Command, settings: dict) -> tuple[str, str] | None:
     return None
 
 
+def judge_sql_file(cmd: Command) -> tuple[str, str] | None:
+    """`psql -f x.sql` and `mysql < x.sql`: look into the file."""
+    names = [cmd.words[i + 1] for i, w in enumerate(cmd.words[:-1]) if w in {"-f", "--file", "<"}] + [w[1:] for w in cmd.words if re.match(r"<\w", w)]
+    for name in names:
+        try:
+            text = Path(cmd.folder, local(name)).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return ASK, f"runs the database file {name}, which cannot be read here"
+        if SQL_WIPES.search(text):
+            return ASK, f"empties or deletes a database table (in {name})"
+    return None
+
+
 def judge_own(cmd: Command) -> tuple[str, str] | None:
     """The AI must not switch its own guard off."""
     if any(w.startswith("--dangerously-skip-permissions") for w in cmd.args) and cmd.program not in READS | {"git", "gh"}:
@@ -242,11 +259,15 @@ def judge(cmd: Command, settings: dict) -> tuple[str, str] | None:
         return why
     if cmd.program == "git":
         return judge_git(cmd, settings)
-    if cmd.program in {"rm", "remove-item", "ri", "rmdir", "rd", "del"} or (cmd.program == "find" and "-delete" in cmd.args):
+    if cmd.program in {"rm", "remove-item", "ri", "rmdir", "rd", "del"} or (cmd.program == "find" and {"-delete", "rm"} & set(cmd.args)):
         return judge_delete(cmd)
     if cmd.program in {"ssh", "scp", "rsync", "sftp"}:
         return judge_server(cmd, settings)
     text = re.sub(r"^(python[\d.]*|py|php|ruby|bundle exec|poetry run|uv run|node|pnpm exec|pnpm dlx|yarn dlx) ", "", cmd.text)
+    if re.match(r"mkfs", cmd.program) or (cmd.program == "dd" and re.search(r"\bof=/dev/(?!null)", text)):
+        return ASK, "overwrites a whole disk"
+    if DB_CLIENTS & set(cmd.words) and cmd.program not in READS and (why := judge_sql_file(cmd)):
+        return why
     if DB_CLIENTS & set(cmd.words) and cmd.program not in READS and SQL_WIPES.search(f"{text}\n{cmd.stdin}"):
         return ASK, "empties or deletes a database table"
     if cmd.program in READS or DRY.search(text):
@@ -280,7 +301,12 @@ def verdict(text: str, folder: str = ".", powershell: bool = False, settings: di
     own = settings.get("guard") or {}
     if any(re.search(p, text) for p in own.get("deny") or []):
         return DENY, "your own rule in .claude/kit.json"
-    found = [v for c in commands(text, folder, powershell) if (v := judge(c, settings))]
+    parts = commands(text, folder, powershell)
+    found = [v for c in parts if (v := judge(c, settings))]
+    clients = "|".join(DB_CLIENTS)
+    if any(DB_CLIENTS & set(c.words) and c.program not in READS for c in parts) and re.search(rf"\|\s*([^|;&\n]*\s)?({clients})\b", text) \
+            and (SQL_WIPES.search(text) or re.search(rf"\b(cat|gunzip|zcat|type|get-content)\b[^;&\n]*\|\s*([^|;&\n]*\s)?({clients})\b", text, re.I)):
+        found.append((ASK, "sends text into a database that can empty or delete it"))
     if any(re.search(p, text) for p in own.get("ask") or []):
         found.append((ASK, "your own rule in .claude/kit.json"))
     if any(re.fullmatch(p, text.strip()) for p in own.get("allow") or []):

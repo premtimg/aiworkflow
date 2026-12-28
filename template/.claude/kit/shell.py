@@ -44,6 +44,7 @@ def program(word: str) -> str:
 
 def local(path: str) -> str:
     """Git Bash writes C:/x as /c/x."""
+    path = re.sub(r"^\$(HOME\b|\{HOME\})", "~", path)
     if os.name == "nt":
         path = re.sub(r"^/([a-zA-Z])(?=/|$)", r"\1:/", path)
     return os.path.expanduser(path)
@@ -63,6 +64,8 @@ def split(text: str, powershell: bool = False) -> list[list[str]]:
                 out[-1].append(word)
     except ValueError:  # quotes that do not close: read it without quotes, which is stricter
         out = [part.split() for part in re.split(r"[;&|()\n]+", re.sub(r"[\"']", "", text))]
+    for words in out:  # the rest of a line after # is a comment
+        del words[next((i for i, w in enumerate(words) if w.startswith("#")), len(words)):]
     return [words for words in out if words]
 
 

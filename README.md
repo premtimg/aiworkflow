@@ -27,6 +27,7 @@ python ai-workflow-kit/install.py my-app
 (`python3` on Mac and Linux.) Then open your AI in `my-app` and say **next job**.
 
 - Your own files are never overwritten. If the project already has a settings file, you see the change first and say yes or no.
+  `CLAUDE.md` and `AGENTS.md` get one marked block at the end.
 - At the end it starts the guard once and tells you honestly: `PROTECTION IS ON`, or `PROTECTION IS OFF` with the reason.
 - The same command again is an update. `python ai-workflow-kit/install.py uninstall my-app` takes everything out, and your changes stay.
 
@@ -104,7 +105,7 @@ It is a seat belt, not a vault.
 - The done check goes by words and test output. It can miss an odd sentence.
 - When a hook crashes or takes too long, most of these programs let the command through.
 
-**Measured:** on 18,764 real commands from one developer's chats the guard stopped 3.2%, most of them real server work and direct merges.
+**Measured:** on 18,769 real commands from one developer's chats the guard stopped 3.4%, most of them real server work and direct merges.
 It has not been measured on other people's work yet. If it annoys you or misses something, please open an issue with the command.
 
 ## Help to improve it
