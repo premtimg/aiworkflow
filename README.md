@@ -29,13 +29,13 @@ python ai-workflow-kit/install.py my-app
 - Your own files are never overwritten. If the project already has a settings file, you see the change first and say yes or no.
   `CLAUDE.md` and `AGENTS.md` get one marked block at the end.
 - At the end it starts the guard once and tells you honestly: `PROTECTION IS ON`, or `PROTECTION IS OFF` with the reason.
-- The same command again is an update. `python ai-workflow-kit/install.py uninstall my-app` takes everything out, and your changes stay.
+- The same command again is an update. `python ai-workflow-kit/install.py uninstall my-app` takes everything out. Your changes stay, and so does a git repository it started.
 
 ## What you get
 
 | Problem | What the kit does |
 |---|---|
-| The AI pushes to main, wipes a database, deploys, deletes a folder | **Guard:** refuses, or asks you first |
+| The AI pushes to main, wipes a database, deploys, deletes the whole project or something outside it | **Guard:** refuses, or asks you first |
 | "Done!", but nothing was tested | **Done check:** sends the AI back once |
 | A helper changes the test instead of the code | **Test lock:** the tests are off limits for helpers |
 | Untested or unread code gets merged | **Merge check:** tests must have passed on exactly this commit, risky code needs a reader, a weaker test needs a reason |
@@ -100,6 +100,7 @@ It is a seat belt, not a vault.
   hook with their documented format, not yet a full session. Check it yourself once: ask your AI to run `npm run deploy` in an empty project.
 
 - It reads the command, not what a script inside does. `python cleanup.py` can still delete everything.
+- Deleting one folder inside the project (`rm -rf src`) is not stopped, nor is every way to change data in a database.
 - An AI that really wants around it can find a way. Real locks: a protected main branch on GitHub, and a database login that can only read.
 - The merge check believes the line "Reviewed by". It cannot see whether somebody really read the code.
 - The done check goes by words and test output. It can miss an odd sentence.
