@@ -10,5 +10,5 @@ for python in python3 python py; do
     PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1 exec "$python" "$here/$script" "$@"
   fi
 done
-echo "ROADCREW IS OFF: Python 3.9 or newer was not found. Nothing is being guarded." >&2
+echo "AIWORKFLOW IS OFF: Python 3.9 or newer was not found. Nothing is being guarded." >&2
 exit 1

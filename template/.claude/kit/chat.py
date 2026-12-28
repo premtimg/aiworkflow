@@ -52,7 +52,7 @@ def title(part: str) -> str:
 
 
 def memory(session: str) -> Path:
-    return Path(tempfile.gettempdir()) / "roadcrew" / (re.sub(r"\W", "", session)[:60] + ".json")
+    return Path(tempfile.gettempdir()) / "aiworkflow" / (re.sub(r"\W", "", session)[:60] + ".json")
 
 
 def recall(session: str) -> dict:
@@ -95,7 +95,7 @@ def start(event: dict) -> str:
     done, todo = [p for d, p in plan if d], [p for d, p in plan if not d]
     shortened = event.get("source") == "compact"
     keep(session, since=time.time(), done=len(done), **({"shortened": True} if shortened else {}))
-    text = ["Facts from Roadcrew (collected by a script just now):", *facts(), ""]
+    text = ["Facts from aiworkflow (collected by a script just now):", *facts(), ""]
     if todo:
         text.append(f"There is a plan in PLAN.md: {len(done)} of {len(plan)} parts are done. The next part: {todo[0][:900]}")
         if len(todo) > 1:
@@ -172,4 +172,4 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as error:  # a reminder must never stop a chat
-        sys.stderr.write(f"Roadcrew, chat.py skipped: {error!r}\n")
+        sys.stderr.write(f"aiworkflow, chat.py skipped: {error!r}\n")

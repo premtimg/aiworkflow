@@ -330,7 +330,7 @@ def answer(event: dict, ai: str = "claude") -> tuple[str, str] | None:
 def reply(found: tuple[str, str] | None, ai: str) -> str:
     if not found:
         return "{}" if ai == "antigravity" else ""
-    decision, why = found[0], f"Roadcrew: {found[1]}."
+    decision, why = found[0], f"aiworkflow: {found[1]}."
     if decision == ASK and ai in {"codex", "gemini"}:
         decision, why = DENY, why + " Only the owner may do this. Do not look for a way around it: show them the exact command and why it is needed, so that they can run it."
     if ai == "gemini":
