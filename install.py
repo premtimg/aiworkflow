@@ -302,7 +302,7 @@ def install(root: Path, wanted: list[str]) -> int:
         print(f"{ai:12} {state}")
     if off:
         return 1
-    print(f"\nKit {known['version']} is in {root.resolve()}\n\nNext: open your AI in that folder, agree to trust it, and say: next job\n"
+    print(f"\nKit {known['version']} is in {root.resolve()}\n\nNext: open your AI in that folder, agree to trust it, and tell it what you want to build, in your own words.\n"
           f"Optional skills: {Path(sys.executable).stem} install.py skills \"{root}\"")
     return 0
 

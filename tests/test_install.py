@@ -20,7 +20,7 @@ def app(tmp_path):
     (folder / ".claude").mkdir()
     (folder / ".claude/settings.json").write_text(json.dumps(own, indent=4))
     (folder / "CLAUDE.md").write_text("# Mine\n\nMy rule.\n")
-    (folder / "NOW.md").write_text("my page\n")
+    (folder / "PLAN.md").write_text("my page\n")
     (folder / "package.json").write_text('{"scripts": {"test": "vitest"}}')
     git(folder, "add", "-A")
     git(folder, "commit", "-qm", "mine")
@@ -84,11 +84,11 @@ def test_new_project(tmp_path, capsys):
 def test_existing_project_keeps_everything_and_comes_back_exactly(app, capsys):
     assert run(app, "--yes") == 0
     out = capsys.readouterr().out
-    assert "yours stay" in out and "NOW.md" in out
+    assert "yours stay" in out and "PLAN.md" in out
     settings = json.loads((app / ".claude/settings.json").read_text())
     assert settings["model"] == "opus" and settings["hooks"]["Stop"][0]["hooks"][0]["command"] == "my-hook"
     assert len(settings["hooks"]["Stop"]) == 2 and settings["permissions"]["deny"].count("Read(**/.env)") == 1
-    assert "My rule." in (app / "CLAUDE.md").read_text() and (app / "NOW.md").read_text() == "my page\n"
+    assert "My rule." in (app / "CLAUDE.md").read_text() and (app / "PLAN.md").read_text() == "my page\n"
     assert json.loads((app / ".claude/kit.json").read_text())["checks"] == ["npm test"]
     assert run("uninstall", app, "--yes") == 0
     assert git(app, "status", "--porcelain") == ""
@@ -176,7 +176,7 @@ def test_every_hook_starts_the_way_claude_code_starts_it(tmp_path):
                                   encoding="utf-8", env={**os.environ, "CLAUDE_PROJECT_DIR": folder.as_posix()}, timeout=60)
             assert done.returncode == 0, (name, hook["command"], done.stderr)
             if name == "SessionStart":
-                assert "Set up the kit" in json.loads(done.stdout)["hookSpecificOutput"]["additionalContext"]
+                assert "No plan is open" in json.loads(done.stdout)["hookSpecificOutput"]["additionalContext"]
 
 
 @pytest.fixture

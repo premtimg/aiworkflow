@@ -3,14 +3,15 @@
 Rules for every AI chat in this project. "The owner" is the person you talk to. Why each rule exists: `docs/people/` in the workflow kit.
 
 ## Start
-1. "Next job" means: take the first unfinished job in `NOW.md`. Say in two sentences what it is and what finished means, then work.
+1. The owner says what they want in their own words. Something small: just do it. Something big: skill `make-a-plan` maps it into parts in
+   `PLAN.md`, shows the map, and works through it. "Continue" means: go on with that plan.
 2. Check the real state first (`git status`, `git log`, open pull requests). Notes can be old.
 3. Unclear what is wanted, and a wrong guess would cost more than ten minutes? Use the skill `ask-first`. Otherwise choose the usual way and
    say what you chose.
 4. Before research or a question to the owner, look in `docs/notes/index.md`.
 
 ## Build
-5. The smallest change that fully solves the job. Extra problems go under "Later" in `NOW.md`, not into this job.
+5. The smallest change that fully solves the job. Extra problems go under "Later" in `PLAN.md`, not into this job.
 6. A bug: make it happen first, fix the cause and not the place where it shows, then look for the same mistake elsewhere.
 7. New logic gets a test that fails first. Never make a test easier so that it passes.
 8. Secrets stay in `.env`: never in git, never in an answer.
@@ -31,8 +32,18 @@ Rules for every AI chat in this project. "The owner" is the person you talk to. 
 
 ## Learn
 16. The same mistake twice, or a correction by the owner: use the skill `never-twice`.
-17. Lasting knowledge goes into `docs/notes/` (skill `notes`), jobs into `NOW.md`. Keep `NOW.md` under 3,000 characters and delete what is done.
-18. A new chat after each finished job. `NOW.md` carries the work over.
+17. Lasting knowledge (decisions, traps, what the owner likes) goes into `docs/notes/` without being asked (skill `notes`), open work into `PLAN.md`.
+18. A part is done and the chat has become long: tell the owner it is a good moment for a fresh chat, and that they only need to say
+    "continue". Never let them guess when or how.
+
+## Save tokens, never quality
+Long chats cost the most: with every answer the AI reads everything again.
+- Search first, then read only the lines you need. Do not read a file twice that has not changed.
+- Long output (tests, logs) goes into a file; read the end or the errors.
+- Must a lot be read for a short answer? Give it to a helper and take only the conclusion.
+- The cheapest model that passes the check does the job. Never a weaker one when the check would fail.
+- One review and one round of fixes. After that decide, do not loop.
+- Same work every week: a script instead of an AI.
 
 ## Who does what
 | Job | Who |

@@ -1,7 +1,7 @@
 """Carries the work from one chat to the next.
 
-    start    a new chat gets facts (branch, open pull requests, last test run) and the first job from NOW.md
-    stop     tells you once when it is time for a new chat; asks the AI once to update NOW.md when a job is finished
+    start    a new chat gets facts (branch, open pull requests, last test run) and the plan from PLAN.md, so the owner only has to say "continue"
+    stop     tells you once when it is time for a new chat; asks the AI once to update PLAN.md when a part is finished
     pre      notes the state just before a long chat is shortened
 
 The hints go off with "chat_hints": false in .claude/kit.json. No error here ever stops a chat.
@@ -19,8 +19,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from guard import ROOT, config  # noqa: E402
 
-NOW_MAX = 3000  # characters
-NEXT = 'Type /clear, then: "next job".'
+PLAN_MAX = 6000  # characters
+NEXT = "Type /clear for a fresh chat, then just say: continue"
 FINISHED = re.compile(r"(?:^|[.!:]\s+|\*\*)(?!(?:nothing|no|none|not|if|when|once|until|after)\b)[^.!?\n]{0,80}\b(?:is|are) (?:now )?(?!not\b)(?:merged|live|finished)\b",
                       re.I | re.M)
 
@@ -33,22 +33,22 @@ def run(*command: str, seconds: int = 8) -> str:
         return ""
 
 
-def now_page() -> str:
+def plan_page() -> str:
     try:
-        return (ROOT / "NOW.md").read_text(encoding="utf-8")
+        return (ROOT / "PLAN.md").read_text(encoding="utf-8")
     except OSError:
         return ""
 
 
-def jobs(page: str) -> list[str]:
-    """The numbered jobs under "## Jobs", each with the lines that belong to it."""
-    part = re.search(r"^## Jobs.*?\n(.*?)(?=^## |\Z)", re.sub(r"<!--.*?-->", "", page, flags=re.S), re.M | re.S)
-    return [m[0].strip() for m in re.finditer(r"^\d+\. .*(?:\n(?!\d+\. |\n).*)*", part[1] if part else "", re.M)]
+def parts(page: str) -> list[tuple[bool, str]]:
+    """(done, text) of each "- [ ] ..." under "## Parts"."""
+    found = re.search(r"^## Parts.*?\n(.*?)(?=^## |\Z)", re.sub(r"<!--.*?-->", "", page, flags=re.S), re.M | re.S)
+    return [(m[1] in "xX", m[2].strip()) for m in re.finditer(r"^[-*] \[([ xX])\] (.*(?:\n(?![-*] \[|\n).*)*)", found[1] if found else "", re.M)]
 
 
-def title(job: str) -> str:
-    bold = re.search(r"\*\*(.+?)\*\*", job)
-    return (bold[1] if bold else re.sub(r"^\d+\.\s*", "", job).split(".")[0]).strip(" .:,")[:60]
+def title(part: str) -> str:
+    bold = re.search(r"\*\*(.+?)\*\*", part)
+    return (bold[1] if bold else re.sub(r"^\d+\.\s*", "", part).split(".")[0]).strip(" .:,")[:60]
 
 
 def memory(session: str) -> Path:
@@ -80,21 +80,33 @@ def facts() -> list[str]:
     return out
 
 
+def notes() -> list[str]:
+    """The index of the project's memory: one line per page, so the AI knows what it can look up."""
+    try:
+        page = (ROOT / "docs/notes/index.md").read_text(encoding="utf-8")
+    except OSError:
+        return []
+    return [line for line in page.splitlines() if line.startswith("- [[")]
+
+
 def start(event: dict) -> str:
-    session, page = event.get("session_id") or event.get("conversationId") or "", now_page()
-    todo = jobs(page)
+    session, page = event.get("session_id") or event.get("conversationId") or "", plan_page()
+    plan = parts(page)
+    done, todo = [p for d, p in plan if d], [p for d, p in plan if not d]
     shortened = event.get("source") == "compact"
-    keep(session, since=time.time(), first=title(todo[0]) if todo else "", **({"shortened": True} if shortened else {}))
+    keep(session, since=time.time(), done=len(done), **({"shortened": True} if shortened else {}))
     text = ["Facts from the workflow kit (collected by a script just now):", *facts(), ""]
     if todo:
-        text.append(f"First job in NOW.md: {todo[0][:900]}")
+        text.append(f"There is a plan in PLAN.md: {len(done)} of {len(plan)} parts are done. The next part: {todo[0][:900]}")
         if len(todo) > 1:
-            text.append("Then: " + "; ".join(title(j) for j in todo[1:6]))
-        text.append('"next job" means the first job. Any other request comes first.')
+            text.append("After that: " + "; ".join(title(p) for p in todo[1:6]))
+        text.append('"continue", "go on" or the like means: go on with this plan (skill make-a-plan). Any other wish comes first.')
     else:
-        text.append("NOW.md holds no jobs.")
+        text.append("No plan is open. When the owner wants something big, use the skill make-a-plan. Small wishes need no plan.")
+    if known := notes():
+        text += ["", f"The project's memory, docs/notes ({len(known)} pages). Open a page only when it fits:", "\n".join(known)[:1500]]
     if shortened:
-        text += ["", "This chat was just shortened. Read NOW.md again before going on.", recall(session).get("before", "")]
+        text += ["", "This chat was just shortened. Read PLAN.md again before going on.", recall(session).get("before", "")]
     return "\n".join(text)[:4000]
 
 
@@ -116,23 +128,26 @@ def tokens(transcript: str) -> int:
 
 
 def stop(event: dict) -> dict:
-    session, page = event.get("session_id") or "", now_page()
+    session, page = event.get("session_id") or "", plan_page()
     mine, settings = recall(session), config()
     if event.get("background_tasks") or not page:
         return {}
     if not event.get("stop_hook_active") and not mine.get("asked"):
-        if len(page) > NOW_MAX:
+        if len(page) > PLAN_MAX:
             keep(session, asked=True)
-            return {"decision": "block", "reason": f"NOW.md has {len(page)} characters, the limit is {NOW_MAX}. Keep only the jobs, delete what is done. Then finish your answer."}
-        if mine.get("since") and (ROOT / "NOW.md").stat().st_mtime < mine["since"] and FINISHED.search(event.get("last_assistant_message") or ""):
+            return {"decision": "block", "reason": f"PLAN.md has {len(page)} characters, the limit is {PLAN_MAX}. Shorten the parts that are done. Then finish your answer."}
+        if parts(page) and mine.get("since") and (ROOT / "PLAN.md").stat().st_mtime < mine["since"] and FINISHED.search(event.get("last_assistant_message") or ""):
             keep(session, asked=True)
-            return {"decision": "block", "reason": "Something was merged, went live or finished, but NOW.md did not change in this chat. Update it, or leave it when no job changed. Then finish your answer."}
+            return {"decision": "block", "reason": "Something was merged, went live or finished, but PLAN.md did not change in this chat. Tick off the part, or leave it when no part is done. Then finish your answer."}
     if settings.get("chat_hints", True) is False:
         return {}
     size, limit = tokens(event["transcript_path"]), int(settings.get("chat_full_tokens") or 150_000)
-    hints = [("job", bool(mine.get("first")) and size > 60_000 and mine["first"] not in {title(j) for j in jobs(page)}, f"This job is finished and saved. {NEXT}"),
-             ("full", size >= limit, f"This chat is long ({size // 1000}k tokens), so every answer costs more. Ask for NOW.md to be up to date. {NEXT}"),
-             ("short", bool(mine.get("shortened")), f"This chat got too long and was shortened. Best start a new one: {NEXT}")]
+    plan = parts(page)
+    done = sum(d for d, _ in plan)
+    news = f"Part {done} of {len(plan)} is done and saved. {NEXT}" if done < len(plan) else "Every part of the plan is done. Type /clear before you start something new."
+    hints = [("part", size > 60_000 and done > mine.get("done", done), news),
+             ("full", size >= limit, f"This chat has become long, and long chats get slower and cost more. Finish this step, then: {NEXT}"),
+             ("short", bool(mine.get("shortened")), f"This chat got too long and was shortened. Best go on in a new one. {NEXT}")]
     for name, true, text in hints:
         if true and not mine.get(f"hint_{name}"):
             keep(session, **{f"hint_{name}": True})

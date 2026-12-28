@@ -1,116 +1,90 @@
 # AI workflow kit
 
-**Your AI coding agent says "done" when it isn't, makes a failing test easier, or pushes to main. This kit catches it.**
+**Tell your AI what you want. It makes a plan, works through it part by part, checks its own work, remembers what it learned, and tells you when
+to start a fresh chat.**
 
-One command puts it into a project, new or existing. One command takes it out again. It works with **Claude Code, Codex, Gemini CLI and
-Antigravity**, alone or mixed.
+This is the workflow we build our own product with, every day, with several AIs. We took it out of that project and made it easy to use in
+yours. You don't need to know any special commands. You just talk to your AI.
 
-```
-You:  ship it
-AI:   wants to force-push the main branch
-Kit:  refused. This rewrites or deletes the main branch. Push a branch and open a pull request.
-AI:   vercel --prod
-Kit:  asks YOU: this goes live or changes the live system. Allow?
-AI:   Done, everything works!
-Kit:  sent back. Code changed after the last passing test. Run it, or say NOT VERIFIED.
-```
+Works with **Claude Code, Codex, Gemini CLI and Antigravity**. One of them is enough, and mixing them is fine.
+
+## What it feels like
+
+> **You:** I want customers to be able to book a table on my website.
+>
+> **AI:** Here is the map. 1. The booking form. 2. Saving bookings and blocking full tables. 3. The confirmation mail. 4. A page where you
+> see all bookings. I leave out online payment for now. OK?
+>
+> **You:** yes
+>
+> **AI:** *(builds part 1, tests it, does part 2 with a helper)* Part 2 of 4 is done and saved. You can try it at /book. This is a good moment
+> for a fresh chat: type /clear and say **continue**.
+>
+> **You:** continue
+>
+> **AI:** Two of four parts are done. Next is the confirmation mail. *(goes on)*
+
+Something small? Just ask, and it does it. No plan, no ceremony.
 
 ## Start
 
-You need [Git](https://git-scm.com) and Python 3.9 or newer. Nothing else is installed.
+You need [Git](https://git-scm.com) and Python 3.9 or newer.
 
 ```
 git clone https://github.com/premtimg/ai-workflow-kit
 python ai-workflow-kit/install.py my-app
 ```
 
-(`python3` on Mac and Linux.) Then open your AI in `my-app` and say **next job**.
+On Mac and Linux, write `python3`. `my-app` is your project's folder, new or existing.
 
-- Your own files are never overwritten. If the project already has a settings file, you see the change first and say yes or no.
-  `CLAUDE.md` and `AGENTS.md` get one marked block at the end.
-- At the end it starts the guard once and tells you honestly: `PROTECTION IS ON`, or `PROTECTION IS OFF` with the reason.
-- The same command again is an update. `python ai-workflow-kit/install.py uninstall my-app` takes everything out. Your changes stay, and so does a git repository it started.
+Then open your AI in that folder and tell it what you want to build. That's all.
+
+Your files stay yours: nothing of yours is overwritten, and if you already have AI settings, you see the change before it happens. Don't like it?
+`python ai-workflow-kit/install.py uninstall my-app` takes it out again.
 
 ## What you get
 
-| Problem | What the kit does |
+| | |
 |---|---|
-| The AI pushes to main, wipes a database, deploys, deletes the whole project or something outside it | **Guard:** refuses, or asks you first |
-| "Done!", but nothing was tested | **Done check:** sends the AI back once |
-| A helper changes the test instead of the code | **Test lock:** the tests are off limits for helpers |
-| Untested or unread code gets merged | **Merge check:** tests must have passed on exactly this commit, risky code needs a reader, a weaker test needs a reason |
-| Every new chat starts from zero | **`NOW.md`:** say "next job" and the AI goes on. It tells you when to start a new chat |
-| The AI guesses, over-builds, repeats mistakes | **Rules** on one page, 4 helpers and 11 short skills |
+| **A plan for big things** | The AI maps your wish into parts, works through them, and ticks them off in `PLAN.md` |
+| **No lost work between chats** | It tells you when a fresh chat is a good idea. You say "continue" and it knows where it was |
+| **A memory** | Decisions, traps and what you like go into short linked notes in `docs/notes`. Every new chat gets the list. You can open the folder in [Obsidian](https://obsidian.md) |
+| **Fewer wasted tokens** | Fresh chats instead of endless ones, smaller models for simple jobs, helpers that read a lot and report a little |
+| **Helpers** | It gives bigger parts to other agents: one builds, one checks, one reads risky code with fresh eyes, one researches |
+| **"Done" means done** | It has to test before it says "done", and helpers cannot change the tests to pass them |
+| **A guard** | It stops the AI, or asks you, before it force-pushes, goes live, wipes a database or deletes your project |
+| **Good habits** | It asks when something is unclear, keeps it simple, admits what it did not check, and learns from your corrections |
 
-### Which AI gets what
+## Where the ideas come from
 
-| | Claude Code | Codex | Gemini CLI | Antigravity |
-|---|---|---|---|---|
-| Guard refuses | yes | yes, after you trust the project and then the hooks with `/hooks` | yes | yes |
-| Guard asks you | yes | no: it refuses, and the AI shows you the command | no: same | yes |
-| First job at the start of a chat | yes | yes | yes | yes |
-| Done check, test lock, "start a new chat" hint | yes | not yet | not yet | not yet |
-| Rules, `check.py`, `merge.py` | yes | yes | yes | yes |
+We learned from four people and kept what worked for us. Each page says what the idea is, when it helps and where to find the original.
 
-One AI is enough. For risky code a fresh helper, a second AI or a person does the review.
-
-## The ideas behind it
-
-The rules and skills are our own words for how four people work with AI. One page each: what it is, when to use it, where the original is.
-
-- [Andrej Karpathy](docs/people/andrej-karpathy.md): notes the AI keeps, improving by measuring, a council of AIs
-- [Lauren Tan](docs/people/lauren-tan.md): prove it works, make a repeated mistake impossible
+- [Andrej Karpathy](docs/people/andrej-karpathy.md): let the AI keep notes, improve by measuring, ask several AIs
+- [Lauren Tan](docs/people/lauren-tan.md): prove that it works, and never make the same mistake twice
 - [Matt Pocock](docs/people/matt-pocock.md): let the AI question you before it builds
-- [Garry Tan](docs/people/garry-tan.md): test the idea before the code, "done" needs proof
+- [Garry Tan](docs/people/garry-tan.md): test the idea before you write code
 
-They did not make this kit and do not endorse it.
+This is our version of their ideas. They are not involved in this kit.
 
-## Optional skills
+## Pick extra skills
 
-A skill is a page of instructions the AI reads when a job fits. We picked 254 from 24 sources: programming, design, video, marketing and more.
-None is installed until you choose it.
+A skill teaches your AI one thing: designing a page, making a launch video, writing better text, SEO. We picked 254 from their authors. None is
+installed until you choose it.
 
 ```
-python ai-workflow-kit/install.py skills my-app                       # choose from a list
-python ai-workflow-kit/install.py skills my-app grill-me gsap-core    # or by name
+python ai-workflow-kit/install.py skills my-app              # choose from a list
+python ai-workflow-kit/install.py skills my-app grill-me     # or by name
 ```
 
-They come straight from the author's own repo, at a fixed version, with licence and origin beside them. **We did not check them for safety.**
-A skill is text your AI follows, and some bring scripts: read it first. Few are better than many. The whole list: [docs/SKILLS.md](docs/SKILLS.md).
+[See them all](docs/SKILLS.md). They come straight from their authors. A skill is text your AI follows, so have a look at it before you use it, and
+take the few you need.
 
-## Settings: `.claude/kit.json`
+## Good to know
 
-| Field | Meaning | Example |
-|---|---|---|
-| `checks` | Your test commands, for `check.py` | `["npm test"]` |
-| `protect_main` | `false` if you push to main on purpose | `true` |
-| `prod_hosts` | Your live servers. Empty: every server counts as live | `["203.0.113.9"]` |
-| `prod_sites` | Your public address: requests that change something there are asked | `["myapp.com"]` |
-| `critical_paths` | More files that need a review | `["^src/orders/"]` |
-| `guard` | Your own patterns to `deny`, `ask` or `allow`. `allow` must match the whole command | `{"allow": ["fly deploy --config test.toml"]}` |
-| `chat_hints`, `chat_full_tokens` | The "start a new chat" hint, and from which size | `true`, `150000` |
+- The guard is a seat belt, not a vault. Keep backups, and [read what it does not catch](docs/GUARD.md).
+- Codex asks you once to trust the project and its hooks (type `/hooks`). Until then the guard is off there.
+- The automatic "test before you say done" check and the fresh-chat reminder run in Claude Code. The other AIs get the same rules in writing.
+- Settings, and which AI supports what: [docs/SETTINGS.md](docs/SETTINGS.md).
 
-Never put passwords in it. Try the guard yourself: `python my-app/.claude/kit/guard.py "terraform destroy"`
-
-## What it cannot do
-
-It is a seat belt, not a vault.
-
-- **How far it is tested:** in Claude Code the guard was seen working in the real program. For Codex, Gemini CLI and Antigravity we tested the
-  hook with their documented format, not yet a full session. Check it yourself once: ask your AI to run `npm run deploy` in an empty project.
-
-- It reads the command, not what a script inside does. `python cleanup.py` can still delete everything.
-- Deleting one folder inside the project (`rm -rf src`) is not stopped, nor is every way to change data in a database.
-- An AI that really wants around it can find a way. Real locks: a protected main branch on GitHub, and a database login that can only read.
-- The merge check believes the line "Reviewed by". It cannot see whether somebody really read the code.
-- The done check goes by words and test output. It can miss an odd sentence.
-- When a hook crashes or takes too long, most of these programs let the command through.
-
-**Measured:** on 18,769 real commands from one developer's chats the guard stopped 3.4%, most of them real server work and direct merges.
-It has not been measured on other people's work yet. If it annoys you or misses something, please open an issue with the command.
-
-## Help to improve it
-
-`python -m pytest -q tests`. A new guard rule needs one command it must stop and one similar command it must let through.
-
-[MIT licence](LICENSE). Borrowed ideas and their licences: [THIRD_PARTY.md](THIRD_PARTY.md).
+Something annoys you or doesn't work? Please [open an issue](https://github.com/premtimg/ai-workflow-kit/issues). [MIT licence](LICENSE), with
+[thanks to others](THIRD_PARTY.md).

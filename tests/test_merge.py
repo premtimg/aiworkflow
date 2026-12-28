@@ -1,9 +1,10 @@
 import json
-import os
+import subprocess
+import sys
 
 import merge
 import pytest
-from conftest import git
+from conftest import REPO, git
 
 
 class Pull:
@@ -151,15 +152,17 @@ def test_draft_and_wrong_words(pull):
     assert merge.main([]) == 2 and merge.main(["12", "--force"]) == 2
 
 
-def test_check_remembers_the_commit(project, monkeypatch, capsys):
-    import check
-    monkeypatch.chdir(project)
-    assert check.main() == 1 and "no commands" in capsys.readouterr().out
+def test_check_remembers_the_commit(project):
+    def check():
+        run = subprocess.run([sys.executable, str(REPO / "template/.claude/kit/check.py")], cwd=project, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        return run.returncode, run.stdout
+
+    assert check()[0] == 1 and "no commands" in check()[1]
     (project / ".claude").mkdir()
     (project / ".claude/kit.json").write_text(json.dumps({"checks": ["git --version"]}))
-    assert check.main() == 1  # not committed yet
+    assert check()[0] == 1  # not committed yet
     git(project, "add", "-A")
     git(project, "commit", "-qm", "kit")
-    assert check.main() == 0
-    assert json.loads(check.result_file(git(project, "rev-parse", "HEAD")).read_text())["passed"]
-    assert os.fspath(check.result_file("x")).replace("\\", "/").endswith(".git/workflow-kit/x.json")
+    assert check()[0] == 0
+    file = project / ".git/workflow-kit" / f"{git(project, 'rev-parse', 'HEAD')}.json"
+    assert json.loads(file.read_text())["passed"]
